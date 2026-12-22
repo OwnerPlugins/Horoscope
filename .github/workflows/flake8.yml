@@ -21,7 +21,7 @@ jobs:
       # autopep8 splits long f-strings across lines, which is a SyntaxError on
       # receivers running Python 3.11 or older.
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: "3.10"
 
