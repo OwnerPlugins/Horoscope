@@ -1,7 +1,7 @@
 #!/bin/bash
 
-version='1.3'
-changelog='\nGlobal Change'
+version='1.4'
+changelog='Fixed flickering on OpenPLi: opaque backgrounds already in the right size'
 
 TMPPATH=/tmp/Horoscope-install
 FILEPATH=/tmp/Horoscope-main.tar.gz
