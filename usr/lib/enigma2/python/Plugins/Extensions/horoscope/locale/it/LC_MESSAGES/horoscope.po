@@ -29,7 +29,7 @@ msgid "CAPRICORN"
 msgstr "CAPRICORNO"
 
 msgid "Close"
-msgstr "Vicino"
+msgstr "Chiudi"
 
 msgid "GEMINI"
 msgstr "GEMELLI"
@@ -47,10 +47,10 @@ msgid "LEO"
 msgstr "LEONE"
 
 msgid "LIBRA"
-msgstr ""
+msgstr "BILANCIA"
 
 msgid "PISCES"
-msgstr "pescare"
+msgstr "PESCI"
 
 msgid "Please Select"
 msgstr "Seleziona"
@@ -68,7 +68,7 @@ msgid "SCORPIO"
 msgstr "SCORPIONE"
 
 msgid "Select"
-msgstr "Selezionare"
+msgstr "Seleziona"
 
 msgid "TAURUS"
 msgstr "TORO"

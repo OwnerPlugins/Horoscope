@@ -1,7 +1,7 @@
 #!/bin/bash
 
-version='1.5'
-changelog='Fixed flickering on OpenPLi; original pictures restored'
+version='1.6'
+changelog='- Popup when a new version is available\n- Country list no longer cut\n- All the 12 signs in every language'
 
 TMPPATH=/tmp/Horoscope-install
 FILEPATH=/tmp/Horoscope-main.tar.gz

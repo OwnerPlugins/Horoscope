@@ -55,7 +55,7 @@ from Screens.Screen import Screen
 from Plugins.Plugin import PluginDescriptor
 
 # Enigma2 Tools
-from Tools.Directories import SCOPE_CURRENT_SKIN, fileExists, resolveFilename
+from Tools.Directories import SCOPE_CURRENT_SKIN, resolveFilename
 
 # Twisted
 from twisted.web.client import getPage
@@ -74,6 +74,7 @@ from . import (
     plugin_path
 )
 from .NewOeSk import ctrlSkin
+from .updater import UpdateNotifier
 
 # Import our new utils
 try:
@@ -87,6 +88,12 @@ except ImportError:
 PY3 = version_info[0] == 3
 if PY3:
     unicode = str
+
+# scaled pictures in the lists: not on every image
+try:
+    from enigma import BT_SCALE
+except ImportError:
+    BT_SCALE = 0
 
 name_plug = _('Global Horoscope')
 title_plug = _('Horoscope v.%s') % __version__
@@ -120,11 +127,28 @@ def removeAccents(content):
     return content
 
 
-selectsign = [
-    _("ARIES"), _("TAURUS"), _("GEMINI"), _("CANCER"),
-    _("LEO"), _("VIRGO"), _("LIBRA"), _("SCORPIO"),
-    _("SAGITTARIUS"), _("CAPRICORN"), _("AQUARIUS"), _("PISCES"),
-]
+# The web site always uses the English names: compare those, never the
+# translated ones (in Italian Taurus, Virgo, Aquarius and Pisces were lost)
+signs = {
+    "ari": _("ARIES"),
+    "tau": _("TAURUS"),
+    "gem": _("GEMINI"),
+    "can": _("CANCER"),
+    "leo": _("LEO"),
+    "vir": _("VIRGO"),
+    "lib": _("LIBRA"),
+    "sco": _("SCORPIO"),
+    "sag": _("SAGITTARIUS"),
+    "cap": _("CAPRICORN"),
+    "aqu": _("AQUARIUS"),
+    "pis": _("PISCES"),
+}
+
+# Rows of the signs: all the 12 fit in the Full HD list. The pictures are
+# 100x100 and are scaled, images without BT_SCALE keep the big rows.
+SIGN_ROW = 100
+if BT_SCALE:
+    SIGN_ROW = 70 if isWQHD() or isFHD() else 50
 
 
 country_codes = {
@@ -164,23 +188,29 @@ country_codes = {
 
 
 class apList(MenuList):
-    def __init__(self, list):
+    def __init__(self, list, height=100):
         MenuList.__init__(self, list, True, eListboxPythonMultiContent)
 
         if isWQHD() or isFHD():
-            self.l.setItemHeight(100)
+            self.l.setItemHeight(height)
             textfont = 42
             print("[Horoscope] Setting font 'lsat' size " + str(textfont))
             self.l.setFont(0, gFont("lsat", textfont))
         else:
-            self.l.setItemHeight(100)
+            self.l.setItemHeight(height)
             textfont = 32
             print("[Horoscope] Setting font 'lsat' size " + str(textfont))
             self.l.setFont(0, gFont("lsat", textfont))
 
 
 def apListEntry(name, idx):
+    sign = signs.get(name, None)
     res = [name]
+    icon_flags = {}
+    icon_pos = (5, 5)
+    icon_size = (50, 40)
+    text_pos = (120, 0)
+    text_size = (300, 50)
 
     default_icon = os_path.join(
         resolveFilename(
@@ -220,35 +250,30 @@ def apListEntry(name, idx):
                     pluginpath, "countries/" + country_code + ".png")
 
         if HALIGN == RT_HALIGN_RIGHT:
-            icon_pos = (300, 30)    # 300px invece di 400
+            icon_pos = (300, 5)     # 300px invece di 400
             icon_size = (50, 40)
             text_pos = (10, 0)      # 10px margine sinistro
-            text_size = (280, 100)  # 280px (300-20)
-        else:
-            icon_pos = (5, 30)
-            icon_size = (50, 40)
-            text_pos = (120, 0)
-            text_size = (300, 100)
-
-    elif name[:3].upper() in [s[:3].upper() for s in selectsign]:
-        matched_sign = next(
-            (s for s in selectsign if s[:3].upper() == name[:3].upper()), None)
-        if matched_sign:
-            icon_name = matched_sign[:3].lower()
-            pngx = pluginpath + "/iconsx/" + icon_name + ".png"
-            if fileExists(pngx):
-                pngx = os_path.join(pluginpath, "iconsx/" + icon_name + ".png")
-
-        if HALIGN == RT_HALIGN_RIGHT:
-            icon_pos = (320, 5)
-            icon_size = (100, 100)
-            text_pos = (10, 0)
-            text_size = (300, 100)
+            text_size = (280, 50)   # 280px (300-20)
         else:
             icon_pos = (5, 5)
-            icon_size = (100, 100)
+            icon_size = (50, 40)
             text_pos = (120, 0)
-            text_size = (300, 100)
+            text_size = (300, 50)
+
+    elif sign:
+        pngx = os_path.join(pluginpath, "iconsx/" + name + ".png")
+        name = sign
+        if BT_SCALE:
+            icon_flags = {"flags": BT_SCALE}
+        side = SIGN_ROW - 10 if BT_SCALE else 100
+        icon_size = (side, side)
+        text_size = (300, SIGN_ROW)
+        if HALIGN == RT_HALIGN_RIGHT:
+            icon_pos = (320, 5)
+            text_pos = (10, 0)
+        else:
+            icon_pos = (5, 5)
+            text_pos = (120, 0)
 
     else:
         pngx = default_icon
@@ -263,7 +288,8 @@ def apListEntry(name, idx):
                 MultiContentEntryPixmapAlphaTest(
                     pos=icon_pos,
                     size=icon_size,
-                    png=png_data))
+                    png=png_data,
+                    **icon_flags))
     except BaseException:
         pass
 
@@ -340,7 +366,7 @@ class hMain(Screen):
                 <eLabel backgroundColor="green" cornerRadius="3" position="228,709" size="200,4" zPosition="11" />
                 <widget name="key_red" position="21,677" size="200,30" zPosition="11" font="lsat; 20" valign="center" halign="center" backgroundColor="background" transparent="1" foregroundColor="white" />
                 <widget name="key_green" position="228,677" size="200,30" zPosition="11" font="lsat; 20" valign="center" halign="center" backgroundColor="background" transparent="1" foregroundColor="white" />
-                <widget name="list" position="30,169" size="420,470" zPosition="5" scrollbarMode="showNever" font="lsat; 42" transparent="1" backgroundColor="#ffffff" foregroundColor="#ffccff" backgroundColorSelected="#743554" foregroundColorSelected="#ffffcc" />
+                <widget name="list" position="30,169" itemHeight="50" size="420,470" zPosition="5" scrollbarMode="showNever" font="lsat; 42" transparent="1" backgroundColor="#ffffff" foregroundColor="#ffccff" backgroundColorSelected="#743554" foregroundColorSelected="#ffffcc" />
                 <widget name="date" position="290,60" halign="center" size="725,43" zPosition="5" font="lsat; 28" valign="center" transparent="1" />
                 <widget name="lab1" position="467,621" halign="center" size="725,35" zPosition="5" font="lsat; 24" valign="top" transparent="1" />
                 <widget name="lab2" position="468,213" halign="center" size="725,35" zPosition="5" font="lsat; 24" valign="top" transparent="1" />
@@ -381,7 +407,7 @@ class hMain(Screen):
         self["date"] = Label(formatted_date)
 
         self['list'] = self.list
-        self['list'] = apList([])
+        self['list'] = apList([], 50)
 
         self['key_red'] = Label(_('Close'))
         self['key_green'] = Label(_('Select'))
@@ -396,6 +422,7 @@ class hMain(Screen):
             }, -1)
 
         self.onLayoutFinish.append(self._gotPageLoad)
+        self.onLayoutFinish.append(UpdateNotifier(self).start)
 
         # Clean old cache on startup
         try:
@@ -478,6 +505,7 @@ class horoscopeMain(Screen):
         self.sign = []
         self.pics = []
         self.desc = []
+        self.full_date = formatted_date
         self.url = url
 
         self["lab1"] = Label(_("Please wait, connecting to the server..."))
@@ -487,7 +515,7 @@ class horoscopeMain(Screen):
 
         self["date"] = Label("")
 
-        self['list'] = apList([])
+        self['list'] = apList([], SIGN_ROW)
         self.currentList = 'list'
         self['key_red'] = Label(_('Close'))
         self['key_green'] = Label(_('Read'))
@@ -579,19 +607,15 @@ class horoscopeMain(Screen):
                 print("Nessun segno zodiacale trovato.")
 
             for sign, description in signs_matches:
-                if isinstance(sign, str):
-                    sign_prefix = sign[:3].lower()
-                    print("Sign: {}, Prefix: {}".format(sign, sign_prefix))
-
-                    if sign_prefix in [s[:3].lower() for s in selectsign]:
-                        description = html.unescape(description)
-                        self.sign.append(sign)
-                        self.desc.append(description)
-                        icon_name = sign_prefix
-                        icon_path = pluginpath + "/icons/" + icon_name + ".png"
-
-                        if fileExists(icon_path):
-                            self.pics.append(icon_path)
+                prefix = sign[:3].lower()
+                if prefix not in signs:
+                    continue
+                self.sign.append(prefix)
+                self.desc.append(html.unescape(description))
+                # one picture for every sign, also when it is missing:
+                # the lists must have the same length
+                icon = "acq" if prefix == "aqu" else prefix
+                self.pics.append(pluginpath + "/icons/" + icon + ".png")
 
             showlist(self.sign, self['list'])
             self.load_infos()
@@ -608,7 +632,7 @@ class horoscopeMain(Screen):
                 print("Invalid index:", idx)
                 return
 
-            sign = self.sign[idx]
+            sign = signs[self.sign[idx]]
             info = self.desc[idx]
             pic = self.pics[idx]
             self["lab1"].setText(self.full_date)
@@ -647,11 +671,11 @@ class horoscopeMain(Screen):
             print("Indice non valido:", idx)
             return
 
-        sign = self.sign[idx]
+        sign = signs[self.sign[idx]]
         info = self.desc[idx]
 
-        aboutbox = self.session.open(MessageBox, _(
-            sign + '\n\n' + info), MessageBox.TYPE_INFO)
+        aboutbox = self.session.open(
+            MessageBox, sign + '\n\n' + info, MessageBox.TYPE_INFO)
         aboutbox.setTitle(sign)
 
     def delTimer(self):
