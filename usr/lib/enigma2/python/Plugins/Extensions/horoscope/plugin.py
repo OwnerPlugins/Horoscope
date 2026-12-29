@@ -335,7 +335,7 @@ class hMain(Screen):
     elif isHD():
         skin = """
             <screen name="hMain" position="center,center" size="1280,720" backgroundColor="transparent" flags="wfNoBorder">
-                <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/horoscope/backg_1280x720.jpg" position="0,0" zPosition="-2" size="1280,720" scale="fill" alphatest="off" />
+                <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/horoscope/backg.png" position="0,0" zPosition="-2" size="1280,720" scale="fill" alphatest="off" />
                 <eLabel backgroundColor="red" cornerRadius="3" position="22,709" size="197,4" zPosition="11" />
                 <eLabel backgroundColor="green" cornerRadius="3" position="228,709" size="200,4" zPosition="11" />
                 <widget name="key_red" position="21,677" size="200,30" zPosition="11" font="lsat; 20" valign="center" halign="center" backgroundColor="background" transparent="1" foregroundColor="white" />
@@ -454,7 +454,7 @@ class horoscopeMain(Screen):
     elif isHD():
         skin = """
             <screen name="horoscopeMain" position="center,center" size="1280,720" backgroundColor="transparent" flags="wfNoBorder">
-                <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/horoscope/backg_1280x720.jpg" position="0,0" zPosition="-2" size="1280,720" scale="fill" alphatest="off" />
+                <ePixmap pixmap="/usr/lib/enigma2/python/Plugins/Extensions/horoscope/backg.png" position="0,0" zPosition="-2" size="1280,720" scale="fill" alphatest="off" />
                 <eLabel backgroundColor="red" cornerRadius="3" position="22,709" size="197,4" zPosition="11" />
                 <eLabel backgroundColor="green" cornerRadius="3" position="228,709" size="200,4" zPosition="11" />
                 <widget name="list" position="22,165" size="420,470" zPosition="10" scrollbarMode="showNever" font="lsat; 28" transparent="1" backgroundColor="#ffffff" foregroundColor="#ffccff" backgroundColorSelected="#743554" foregroundColorSelected="#ffffcc" />
